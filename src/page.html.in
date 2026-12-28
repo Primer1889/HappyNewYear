@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#070810">
+  <title>人间烟火 · 除夕</title>
+  <style>/* STYLE */</style>
+</head>
+<body>
+  <canvas id="lake" aria-label="湖上烟花夜景"></canvas>
+  <header class="hud">
+    <h1>人间烟火<span>除夕</span></h1>
+    <nav aria-label="观赏控制">
+      <button id="sound" class="round" aria-label="开启声音"></button>
+      <button id="settings" class="round" aria-label="燃放设置" aria-expanded="false" aria-controls="panel"></button>
+      <button id="full" class="round" aria-label="进入全屏"></button>
+    </nav>
+    <section id="panel" aria-label="燃放设置" hidden>
+      <div><h2>燃放设置</h2><button id="close" aria-label="关闭设置"></button></div>
+      <label for="volume">音量 <output id="level" for="volume">65%</output></label>
+      <input type="range" id="volume" min="0" max="100" value="65">
+      <label for="tempo">自动燃放频率 <output id="pace" for="tempo">适中</output></label>
+      <input type="range" id="tempo" min="0" max="4" value="2">
+      <label for="quality">渲染画质
+        <select id="quality"><option value="auto">自适应</option><option value="high">高清</option><option value="low">流畅</option></select>
+      </label>
+      <label for="smoke">烟雾<input type="checkbox" role="switch" id="smoke" checked></label>
+    </section>
+  </header>
+  <footer class="hud">
+    <button id="auto" aria-pressed="true"><span></span>自动燃放</button>
+    <div id="types" aria-label="烟花种类" role="group"></div>
+    <button id="salvo" aria-label="万花齐放"><span></span>万花齐放</button>
+  </footer>
+  <div id="message" role="status" hidden></div>
+  <script>/* SHOW */</script>
+  <!--
+/* NOTICES */
+  -->
+</body>
+</html>
