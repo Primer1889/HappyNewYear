@@ -1,3 +1,24 @@
+# Node.js dependencies, caches and logs
 node_modules/
-.DS_Store
+.npm/
+.cache/
+*.log
+
+# Browser tests and coverage
 test-results/
+playwright-report/
+blob-report/
+coverage/
+
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Editor and OS files
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
