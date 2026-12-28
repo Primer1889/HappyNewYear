@@ -13,3 +13,4 @@ const [bundle, template, style, ink, ofl, three, lucide, credits] = await Promis
 await writeFile('index.html', template.replace('/* STYLE */', () => style.replace('INK_URL', 'data:font/woff2;base64,' + ink))
   .replace('/* SHOW */', () => bundle.outputFiles[0].text.replaceAll('</script', '<\\/script'))
   .replace('/* NOTICES */', () => [credits, ofl, three, lucide].join('\n\n')));
+await writeFile('harbour/index.html',await readFile('src/page.html','utf8'));

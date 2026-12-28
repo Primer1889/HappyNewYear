@@ -66,7 +66,7 @@ function batch(scene, resolution, isLine, capacity) {
 
 // Cache positions and imperfect ignition along each fuse. The head is interpolated
 // at draw time so its velocity is independent of the refresh rate.
-function prepare(s,scale,density){
+export function prepare(s,scale,density){
   const pts=stars(s.type,s.size*scale,density);
   const p={};
   for(const st of pts){
@@ -127,7 +127,7 @@ export function particles(resolution) {
   function randomSize(i){return 4.4+2.2*Math.cos(i*100);}
   function bloom(s,t){
     const cx=s.x*aspect, cy=s.y;
-    if(t<.48){
+    if(t<.48 && !s.ground){
       const hot=Math.exp(-t*15);
       dot(cx,cy,px*203,2*hot,1.15*hot,.54*hot,24);
       dot(cx,cy,px*48,4*hot,2.8*hot,1.7*hot,10);
@@ -186,7 +186,7 @@ export function particles(resolution) {
     for(const s of shots){
       const t=time-s.burst;
       if(t < -s.flight)continue;
-      if(t<1.28)rocket(s,t);
+      if(t<1.28 && !s.ground)rocket(s,t);
       if(t<0)continue;
       if(!s.stars)prepare(s,Math.min(1,aspect*1.28),density);
       bloom(s,t);

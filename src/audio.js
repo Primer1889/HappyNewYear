@@ -69,6 +69,11 @@ export function soundtrack(onError){
     },
     burst(s){
       const pan=(s.x-.5)*1.55;
+      if(s.ground){
+        play('rain',pan,.04,.34,random(.68,.97),7200);
+        play('rain',pan,.83,.24,random(.78,1.17),5700);
+        return;
+      }
       const delay=.13+.48*s.range, power=.98-s.range*.47;
       const tone=random(.84,1.06)+.16*s.range;
       play('report',pan,delay,power,tone,9800-6200*s.range);

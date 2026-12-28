@@ -1,42 +1,62 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#070810">
-  <title>人间烟火 · 除夕</title>
+  <meta name="theme-color" content="#070910">
+  <title>人间烟火 · 烟花夜场</title>
   <style>/* STYLE */</style>
 </head>
 <body>
-  <canvas id="lake" aria-label="湖上烟花夜景"></canvas>
-  <header class="hud">
-    <h1>人间烟火<span>除夕</span></h1>
-    <nav aria-label="观赏控制">
-      <button id="sound" class="round" aria-label="开启声音"></button>
-      <button id="settings" class="round" aria-label="燃放设置" aria-expanded="false" aria-controls="panel"></button>
-      <button id="full" class="round" aria-label="进入全屏"></button>
+  <canvas id="view" aria-label="烟花表演"></canvas>
+  <header>
+    <div class="identity">
+      <h1>人间烟火<span>除夕</span></h1>
+      <button id="spot" aria-controls="places" aria-expanded="false" title="切换场景"><span id="location"></span></button>
+    </div>
+    <nav aria-label="观赏设置">
+      <button id="sound"></button>
+      <button id="hide"></button>
+      <button id="options" aria-expanded="false" aria-controls="settings"></button>
+      <button id="full"></button>
     </nav>
-    <section id="panel" aria-label="燃放设置" hidden>
-      <div><h2>燃放设置</h2><button id="close" aria-label="关闭设置"></button></div>
-      <label for="volume">音量 <output id="level" for="volume">65%</output></label>
-      <input type="range" id="volume" min="0" max="100" value="65">
-      <label for="tempo">自动燃放频率 <output id="pace" for="tempo">适中</output></label>
-      <input type="range" id="tempo" min="0" max="4" value="2">
-      <label for="quality">渲染画质
-        <select id="quality"><option value="auto">自适应</option><option value="high">高清</option><option value="low">流畅</option></select>
-      </label>
-      <label for="smoke">烟雾<input type="checkbox" role="switch" id="smoke" checked></label>
+    <section id="places" aria-label="切换场景" hidden></section>
+    <section id="settings" hidden>
+      <div class="section-title">燃放设置<button class="close" aria-label="关闭"></button></div>
+      <label>自动燃放<input id="auto" type="checkbox" checked></label>
+      <label>燃放频率 <output id="rate"></output><input id="tempo" type="range" min="0" max="4" value="2"></label>
+      <label>烟花尺寸 <output id="scaleLabel"></output><input id="size" type="range" min="60" max="140" step="5" value="100"></label>
+      <label>烟火亮度 <output id="lightLabel"></output><input id="brightness" type="range" min="50" max="140" step="5" value="100"></label>
+      <label>观看俯角 <output id="tiltLabel"></output><input id="pitch" type="range" min="0" max="100" value="60"></label>
+      <label>音量 <output id="volLabel"></output><input id="volume" type="range" min="0" max="100" value="58"></label>
+      <label>画质<select id="quality"><option value="auto">自适应</option><option value="high">高清</option><option value="low">流畅</option></select></label>
+      <label>烟雾<input id="smoke" type="checkbox" checked></label>
+      <label>循环播放<input id="repeat" type="checkbox" checked></label>
     </section>
   </header>
-  <footer class="hud">
-    <button id="auto" aria-pressed="true"><span></span>自动燃放</button>
-    <div id="types" aria-label="烟花种类" role="group"></div>
-    <button id="salvo" aria-label="万花齐放"><span></span>万花齐放</button>
+  <footer>
+    <div id="timeline">
+      <div id="bars" aria-hidden="true"></div>
+      <input id="position" type="range" min="0" max="720" value="0" step=".1" aria-label="演出进度">
+    </div>
+    <div id="controls">
+      <button id="play"></button>
+      <button id="next"></button>
+      <button id="chapter" aria-controls="chapters" aria-expanded="false"><span id="act"></span></button>
+      <time id="time">00:00 / 12:00</time>
+      <button id="choose" aria-label="选择烟花" aria-controls="picker" aria-expanded="false"><span id="icon"></span><span id="kind"></span></button>
+      <button id="finale">齐放</button>
+    </div>
+    <section id="chapters" aria-label="演出章节" hidden></section>
+    <section id="picker" aria-label="烟花种类" hidden>
+      <div class="section-title">烟花图鉴 <small id="total"></small><button class="close" aria-label="关闭"></button></div>
+      <div id="filters"></div><div id="types"></div>
+    </section>
   </footer>
-  <div id="message" role="status" hidden></div>
+  <div id="warning" hidden role="alert"></div>
   <script>/* SHOW */</script>
   <!--
-/* NOTICES */
+  /* NOTICES */
   -->
 </body>
 </html>
