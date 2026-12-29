@@ -59,7 +59,8 @@ test(`offline ${name} show, controls, motion and sound`, {timeout:240000}, async
     await page.screenshot({path:`test-results/${name}.jpg`,quality:96});
     const initial=await sample(page);
     assert.ok(initial.hot>200,JSON.stringify(initial));
-    const boxes=await page.locator('.identity,nav,#choose,#lanterns,#finale').evaluateAll(els=>els.map(e=>e.getBoundingClientRect().toJSON()));
+    assert.equal(await page.locator('#finale,button:has-text("齐放")').count(),0);
+    const boxes=await page.locator('.identity,nav,#choose,#lanterns').evaluateAll(els=>els.map(e=>e.getBoundingClientRect().toJSON()));
     for(const a of boxes){
       assert.ok(a.left>=0 && a.right<=width && a.bottom<=height && a.top>=0);
       for(const b of boxes)if(a!==b)assert.ok(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom);
@@ -69,9 +70,8 @@ test(`offline ${name} show, controls, motion and sound`, {timeout:240000}, async
     await page.waitForFunction(()=>window.meter.peak>.015);
     const next=await sample(page);
     assert.notEqual(next.luminance,initial.luminance);
-    await page.click('#finale');
-    await page.waitForTimeout(2550);
-    await page.screenshot({path:`test-results/${name}-salvo.jpg`,quality:95});
+    await page.waitForTimeout(1250);
+    await page.screenshot({path:`test-results/${name}-motion.jpg`,quality:95});
     await page.click('#sound');
     await page.waitForTimeout(660);
     const meter=await page.evaluate(()=>window.meter);

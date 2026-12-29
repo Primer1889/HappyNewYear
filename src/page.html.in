@@ -48,7 +48,6 @@
         <span class="scene-label"><small>烟花图鉴</small><span id="kind"></span></span>
       </button>
       <button id="lanterns" role="switch" aria-checked="false" title="放飞孔明灯 (L)">孔明灯</button>
-      <button id="finale">齐放</button>
     </div>
     <section id="picker" aria-label="烟花种类" hidden>
       <div class="section-title">烟花图鉴 <small id="total"></small><button class="close" aria-label="关闭"></button></div>

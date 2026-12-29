@@ -1,10 +1,10 @@
-import {createElement,Check,ChevronLeft,ChevronRight,EyeOff,X,ChevronDown,Volume2,VolumeX,SlidersHorizontal,Maximize,Minimize,ChevronUp,Sparkles,Flame} from 'lucide';
+import {createElement,Check,ChevronLeft,ChevronRight,EyeOff,X,ChevronDown,Volume2,VolumeX,SlidersHorizontal,Maximize,Minimize,ChevronUp,Flame} from 'lucide';
 import {soundtrack} from './audio.js';
 import {portrait} from './thumb.js';
 import {shells,clamp} from './shells.js';
 import {createView} from '../harbour/view.js';
 import {thumbnail} from '../harbour/effects.js';
-import {createShow,makeShot,names,fleet} from '../harbour/score.js';
+import {createShow,makeShot,names} from '../harbour/score.js';
 
 import {families,group,featuredStart} from './collection.js';
 import {places,bay} from './places.js';
@@ -20,7 +20,7 @@ async function start(){
   const audio=soundtrack(()=>warning('声音未能加载，请重新打开网页。'));
   const show=createShow();
   let muted=null,time=0,last;
-  let selected=0,full=false,hide,menu=null,lock=0,hidden=false;
+  let selected=0,full=false,hide,menu=null,hidden=false;
   const vertical=()=>innerWidth/innerHeight<.92;
   let place=0,requestedPlace=0,variant=0,requestedVariant=0,held=null,nextManual=0;
   const tempo=()=>Number($('tempo').value);
@@ -40,16 +40,6 @@ async function start(){
   }
   function add(x,y,type=selected,delay=0,size=.2){
     show.manual(time,x,y,type,size,delay);
-  }
-  function finale(){
-    listen();
-    if(lock>time)return;
-    lock=time+3.1;
-    for(const b of (vertical()?[1,2,3]:[0,1,2,3,4])){
-      const d=Math.abs(2-b);
-      add(fleet[b],.249+.09*d,Math.floor(Math.random()*names.length),Math.random()*.5,.18+Math.random()*.1);
-    }
-    add(.5,.29,Math.floor(Math.random()*names.length),1.78,.2+Math.random()*.09);
   }
   function wake(){
     if(hidden)return;
@@ -143,6 +133,17 @@ async function start(){
   }
   // Only the scene switcher handles swipes; drags on the sky still fire shells.
   const switcher=document.querySelector('.identity');
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    for(const bar of document.querySelectorAll('.glass')){
+      const shine=e=>{
+        const rect=bar.getBoundingClientRect();
+        bar.style.setProperty('--shine',100*clamp((e.clientX-rect.left)/rect.width)+'%');
+      };
+      bar.addEventListener('pointerdown',shine);
+      bar.addEventListener('pointermove',shine);
+      bar.addEventListener('pointerleave',()=>bar.style.removeProperty('--shine'));
+    }
+  }
   let startTouch=null;
   switcher.addEventListener('touchstart',e=>{
     startTouch=e.touches.length===1?e.touches[0]:null;
@@ -163,7 +164,7 @@ async function start(){
   icon('options',SlidersHorizontal,'燃放设置');
   icon('sound',VolumeX,'开启声音');icon('hide',EyeOff,'隐藏界面');screen(false);
   $('choose').append(createElement(ChevronUp));
-  $('finale').prepend(createElement(Sparkles));$('spot').append(createElement(ChevronDown));
+  $('spot').append(createElement(ChevronDown));
   for(const close of document.querySelectorAll('.close')){close.append(createElement(X));close.onclick=()=>toggle(null);}
   $('total').textContent=names.length+' 种';
   families.forEach((name,i)=>{
@@ -197,7 +198,6 @@ async function start(){
   window.onpointerup=window.onpointercancel=window.onblur=()=>{held=null;wake();};
   for(const el of document.querySelectorAll('[aria-controls]'))el.onclick=()=>toggle(el.getAttribute('aria-controls'));
   $('hide').onclick=()=>conceal(true);
-  $('finale').onclick=finale;
   $('sound').onclick=()=>sound(muted!==false);
   $('settings').oninput=levels;
   $('volume').oninput=()=>sound(+$('volume').value>0);
@@ -253,7 +253,6 @@ async function start(){
       buttons[clamp(buttons.indexOf(e.target)+delta[e.code],0,buttons.length-1)].focus();return;
     }
     if(e.code==='KeyL')lanterns.click();
-    if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();finale();}
     if(e.code==='KeyF')$('full').click();
     if(e.code==='KeyM')$('sound').click();
     if(/^[1-6]$/.test(e.key)){category(0);$('types').children[+e.key-1].click();}
@@ -275,7 +274,6 @@ async function start(){
       if(!s.exploded && t>=0){s.exploded=true;if(t<.17)audio.burst(s);}
     }
     view.draw(visible,time,+$('pitch').value/100,$('smoke').checked,dt,+$('brightness').value/100);
-    $('finale').disabled=time<lock;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

@@ -3,7 +3,34 @@ import assert from 'node:assert/strict';
 import {shape} from '../harbour/effects.js';
 import {makeShot, names, createShow} from '../harbour/score.js';
 import {prepare} from '../src/particles.js';
-import {group,families} from '../src/collection.js';
+import {group,families,featuredStart} from '../src/collection.js';
+
+test('featured rotation and automatic volleys stay on cadence at every tempo',()=>{
+  for(const portrait of [true,false])for(let tempo=0;tempo<=4;tempo++){
+    const show=createShow(), intervals=new Set();
+    let last=0,regular=0,special=0;
+    for(let tick=0;tick<6000;tick++){
+      const now=tick/10;
+      const launches=show.update(now,portrait,tempo).filter(s=>
+        !s.ground && s.burst===now+s.flight);
+      if(!launches.length)continue;
+      if(launches.length===1){
+        regular++;
+        if(launches[0].kind>=featuredStart)special++;
+        if(regular%5===0)assert.equal(special,regular*2/5);
+        continue;
+      }
+      assert.equal(launches.length,portrait?3:5);
+      assert.equal(new Set(launches.map(s=>s.boat)).size,launches.length);
+      assert.ok(launches.find(s=>s.boat===2).kind>=featuredStart);
+      assert.ok(launches[0].burst-launches.at(-1).burst<.09);
+      assert.ok(tick-last>=50 && tick-last<=(last?150:80));
+      intervals.add(tick-last);
+      last=tick;
+    }
+    assert.ok(regular>100 && intervals.size>4 && last>=5850);
+  }
+});
 
 test('continuous launches cover the catalog and retire spent shells over two simulated hours',()=>{
   for(const portrait of [true,false]){
@@ -13,7 +40,7 @@ test('continuous launches cover the catalog and retire spent shells over two sim
       const shots=show.update(now,portrait,Math.floor(now/120)%5);
       assert.ok(shots.length>0 && shots.length<=25);
       for(const s of shots){
-        assert.ok(s.burst>now-5.2 && s.burst-s.flight<=now);
+        assert.ok(s.burst>now-5.2 && s.burst<=now+s.flight);
         if(now>720)seen.add(s.kind);
       }
     }
