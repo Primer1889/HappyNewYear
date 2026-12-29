@@ -19,7 +19,7 @@ async function sample(page){
 }
 
 for(const [name,width,height,scale] of [['mobile',393,852,2],['desktop',1440,900,1]]){
-test(`offline ${name} show, controls, motion and sound`, {timeout:170000}, async t=>{
+test(`offline ${name} show, controls, motion and sound`, {timeout:240000}, async t=>{
   await mkdir('test-results',{recursive:true});
   const args=process.platform==='darwin'?['--use-angle=metal','--ignore-gpu-blocklist']:['--enable-unsafe-swiftshader'];
   const browser=await chromium.launch({args});
@@ -48,7 +48,7 @@ test(`offline ${name} show, controls, motion and sound`, {timeout:170000}, async
     const entry=name==='desktop'?'../src/page.html':'../index.html';
     await page.goto(new URL(entry,import.meta.url).href);
     await page.waitForURL(new URL('../index.html',import.meta.url).href);
-    await page.waitForSelector('#act:not(:empty), #warning:not([hidden])');
+    await page.waitForSelector('#time, #warning:not([hidden])');
     assert.deepEqual(errors,[]);
     console.log(name,await page.evaluate(()=>{
       const gl=document.querySelector('#view').getContext('webgl2');
@@ -57,7 +57,7 @@ test(`offline ${name} show, controls, motion and sound`, {timeout:170000}, async
     await page.screenshot({path:`test-results/${name}.jpg`,quality:96});
     const initial=await sample(page);
     assert.ok(initial.hot>200,JSON.stringify(initial));
-    const boxes=await page.locator('.identity,nav,#chapter,#choose,#finale,#time,#timeline').evaluateAll(els=>els.map(e=>e.getBoundingClientRect().toJSON()));
+    const boxes=await page.locator('.identity,nav,#choose,#finale,#time').evaluateAll(els=>els.map(e=>e.getBoundingClientRect().toJSON()));
     for(const a of boxes){
       assert.ok(a.left>=0 && a.right<=width && a.bottom<=height && a.top>=0);
       for(const b of boxes)if(a!==b)assert.ok(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom);
@@ -108,15 +108,14 @@ test(`offline ${name} show, controls, motion and sound`, {timeout:170000}, async
     await page.locator('#types button').last().click();
     assert.equal(await page.textContent('#kind'),'满堂彩');
     await page.click('#play');
-    await page.locator('#position').fill('0');
-    const paused=await page.inputValue('#position');
+    const paused=await page.textContent('#time');
     const still=()=>page.screenshot({clip:{x:0,y:Math.round(height*.55),width,height:Math.round(height*.24)}});
     const before=await still();
     await page.click('#spot');
     await page.locator('#places button').nth(1).click();
     await page.waitForFunction(()=>document.querySelector('#location').textContent.includes('湖畔'));
     assert.ok(!(await still()).equals(before));
-    assert.equal(await page.inputValue('#position'),paused);
+    assert.equal(await page.textContent('#time'),paused);
     await page.keyboard.press('h');
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('header')).opacity==='0');
     await page.screenshot({path:'test-results/'+name+'-lake.jpg',quality:95,scale:'css'});

@@ -4,7 +4,7 @@ import {portrait} from './thumb.js';
 import {shells,clamp} from './shells.js';
 import {createView} from '../harbour/view.js';
 import {thumbnail} from '../harbour/effects.js';
-import {acts,score,makeShot,names,duration,fleet} from '../harbour/score.js';
+import {score,makeShot,names,duration,fleet} from '../harbour/score.js';
 
 import {families,group} from './collection.js';
 import {places} from './places.js';
@@ -20,7 +20,7 @@ async function start(){
   const view=await createView($('view'));
   const audio=soundtrack(()=>warning('声音未能加载，请重新打开网页。'));
   let muted=null,running=true, time=0,last,manual=[],active=[],cursor=0;
-  let current=-1,selected=0,full=false,hide,menu=null,lock=0,drag=false,hidden=false;
+  let selected=0,full=false,hide,menu=null,lock=0,hidden=false;
   let vertical=innerWidth/innerHeight<.92, events=score(vertical);
   let place=0,held=null,nextManual=0,nextExtra=0,dirty=true;
   const auto=()=>$('auto').checked;
@@ -49,27 +49,24 @@ async function start(){
     dirty=true;
   }
   function sync(){
-    const act=Math.min(5,Math.floor(time/120));
-    if(current!==act){
-      current=act;
-      $('act').textContent=acts[act];
-      [...$('chapters').children].forEach((e,i)=>e.setAttribute('aria-pressed',i===act));
-    }
-    if(!drag)$('position').value=time;
-    $('timeline').style.setProperty('--progress',time/duration*100+'%');
-    for(const [i,b] of [...$('bars').children].entries())
-      b.style.setProperty('--part',clamp(time/120-i)*100+'%');
     $('time').textContent=clock(time)+' / 12:00';
     $('finale').disabled=time<lock;
   }
+  function randomize(){
+    events=score(vertical);
+    active=[];manual=[];lock=nextManual=0;nextExtra=time+.32;
+    cursor=events.findIndex(e=>e.burst>time-5.2);
+    if(cursor<0)cursor=events.length;
+    dirty=true;sync();
+  }
   function seek(to){
     if(audio.enabled){audio.enabled=false;audio.enabled=true;}
+    if(to===0 && time>=duration-3)events=score(vertical);
     time=clamp(to,0,duration);last=undefined;manual=[];active=[];lock=nextManual=0;nextExtra=time+.32;
     cursor=events.findIndex(e=>e.burst>time-5.2);
     if(cursor<0)cursor=events.length;
     dirty=true;sync();
   }
-  function jump(to){listen();seek(to);playback(true);toggle(null);}
   function add(x,y,type=selected,delay=0,size=.2){
     const boat=fleet.reduce((best,u,i)=>Math.abs(u-x)<Math.abs(fleet[best]-x)?i:best,0);
     const s=makeShot(clamp(x,.07,.93),clamp(y,.137,.492),type,size,0,boat);
@@ -87,14 +84,14 @@ async function start(){
     lock=time+3.1;
     for(const b of (vertical?[1,2,3]:[0,1,2,3,4])){
       const d=Math.abs(2-b);
-      add(fleet[b],.249+.09*d,[1,4,selected,4,1][b],.37*(2-d),.22-.044*d);
+      add(fleet[b],.249+.09*d,Math.floor(Math.random()*names.length),Math.random()*.5,.18+Math.random()*.1);
     }
-    add(.5,.29,0,1.78,.272);
+    add(.5,.29,Math.floor(Math.random()*names.length),1.78,.2+Math.random()*.09);
   }
   function wake(){
     if(hidden)return;
     document.body.classList.remove('quiet');clearTimeout(hide);
-    if(full && !menu && !drag && running)hide=setTimeout(()=>document.body.classList.add('quiet'),3200);
+    if(full && !menu && running)hide=setTimeout(()=>document.body.classList.add('quiet'),3200);
   }
   function conceal(on){
     hidden=on;clearTimeout(hide);held=null;toggle(null);
@@ -149,9 +146,9 @@ async function start(){
     [...$('places').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
     dirty=true;
   }
-  icon('options',SlidersHorizontal,'燃放设置');icon('next',SkipForward,'下一幕');
+  icon('options',SlidersHorizontal,'燃放设置');icon('next',SkipForward,'随机换一组烟花');
   icon('sound',VolumeX,'开启声音');icon('hide',EyeOff,'隐藏界面');playback(true);screen(false);
-  $('chapter').append(createElement(ChevronUp));$('choose').append(createElement(ChevronUp));
+  $('choose').append(createElement(ChevronUp));
   $('finale').prepend(createElement(Sparkles));$('spot').prepend(createElement(MapPin));$('spot').append(createElement(ChevronDown));
   $('location').textContent=places[place].name;
   for(const close of document.querySelectorAll('.close')){close.append(createElement(X));close.onclick=()=>toggle(null);}
@@ -168,17 +165,9 @@ async function start(){
     $('places').append(b);
   });
   category(0);select(0);levels();
-  acts.forEach((act,i)=>{
-    const button=document.createElement('button'),stamp=document.createElement('span');
-    stamp.textContent=clock(120*i);
-    button.append(act,stamp);button.onclick=()=>jump(120*i);
-    $('chapters').append(button);$('bars').append(document.createElement('i'));
-  });
-  $('next').onclick=()=>jump((current+1)%6*120);
+  $('next').onclick=()=>{randomize();resume();};
   $('play').onclick=()=>{if(!running)listen();if(time>=duration)seek(0);playback(!running);wake();};
-  $('position').onpointerdown=()=>{drag=true;wake();};
-  $('position').oninput=()=>seek(+$('position').value);
-  window.onpointerup=window.onpointercancel=window.onblur=()=>{held=null;drag=false;wake();};
+  window.onpointerup=window.onpointercancel=window.onblur=()=>{held=null;wake();};
   for(const el of document.querySelectorAll('[aria-controls]'))el.onclick=()=>toggle(el.getAttribute('aria-controls'));
   $('hide').onclick=()=>conceal(true);
   $('finale').onclick=finale;
@@ -233,12 +222,12 @@ async function start(){
   window.addEventListener('resize',()=>{
     dirty=true;
     const portrait=innerWidth/innerHeight<.92;
-    if(vertical!==portrait){vertical=portrait;events=score(vertical);seek(time);}
+    if(vertical!==portrait){vertical=portrait;randomize();}
   });
   function frame(ms){
-    if((!running||drag) && !dirty){last=ms;requestAnimationFrame(frame);return;}
+    if(!running && !dirty){last=ms;requestAnimationFrame(frame);return;}
     const dt=last===undefined?0:Math.min((ms-last)/1000,.16);last=ms;
-    if(running && !drag){
+    if(running){
       time+=dt;
       if(time>=duration){
         if($('repeat').checked)seek(0);
@@ -262,7 +251,7 @@ async function start(){
     const visible=active.concat(manual).filter(s=>s.burst-time<=s.flight).sort((a,b)=>b.burst-a.burst);
     for(const s of visible){
       if(!s.scaled){s.size*=+$('size').value/100;s.scaled=true;}
-      if(!audio.ready || !running || drag)continue;
+      if(!audio.ready || !running)continue;
       const t=time-s.burst;
       if(!s.launched && !s.ground){s.launched=true;if(t+s.flight<.17)audio.launch(s);}
       if(!s.exploded && t>=0){s.exploded=true;if(t<.17)audio.burst(s);}

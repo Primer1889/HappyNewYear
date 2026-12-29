@@ -35,19 +35,13 @@
     </section>
   </header>
   <footer>
-    <div id="timeline">
-      <div id="bars" aria-hidden="true"></div>
-      <input id="position" type="range" min="0" max="720" value="0" step=".1" aria-label="演出进度">
-    </div>
     <div id="controls">
       <button id="play"></button>
       <button id="next"></button>
-      <button id="chapter" aria-controls="chapters" aria-expanded="false"><span id="act"></span></button>
       <time id="time">00:00 / 12:00</time>
       <button id="choose" aria-label="选择烟花" aria-controls="picker" aria-expanded="false"><span id="icon"></span><span id="kind"></span></button>
       <button id="finale">齐放</button>
     </div>
-    <section id="chapters" aria-label="演出章节" hidden></section>
     <section id="picker" aria-label="烟花种类" hidden>
       <div class="section-title">烟花图鉴 <small id="total"></small><button class="close" aria-label="关闭"></button></div>
       <div id="filters"></div><div id="types"></div>
