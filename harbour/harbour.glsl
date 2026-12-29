@@ -6,7 +6,7 @@ uniform vec2 fleet[5];
 uniform int count;
 uniform bool smoke;
 uniform int sceneMode;
-uniform float focus, waterline;
+uniform float focus;
 
 float grain(vec2 p) {
   return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));
@@ -53,40 +53,13 @@ vec3 water(vec2 uv) {
   }
   return base*(1.-.49*smoothstep(.32,1.,z));
 }
-vec3 otherView(vec2 uv){
+vec3 civicView(vec2 uv){
   float y=uv.y+.685-horizon;
   float span=min(1.,aspect/1.53);
   float u=clamp(focus-.5*span,0.,1.-span)+uv.x*span;
-  float bottom=waterline;
   vec3 sky=mix(vec3(.01,.014,.034),vec3(.0353,.0471,.0902),smoothstep(.0,.46,y));
-  if(sceneMode==1){
-    vec3 civic=texture2D(panorama,vec2(u,1.-(y-.24)/.86)).rgb;
-    return mix(sky,civic,smoothstep(.205,.292,y));
-  }
-  float d=clamp((y-bottom)/(1.-bottom+.685-horizon),0.,1.);
-  vec2 q=vec2(uv.x*aspect*.38,log(1.+2.*d)*2.4);
-  vec2 v=vec2(clock*.005,clock*.028);
-  vec3 a=texture2D(noiseMap,q+v).rgb-.5;
-  vec3 b=texture2D(noiseMap,q*vec2(1.41,.85)-v*.68).rgb-.5;
-  float w=a.g+.6*b.g+.48*a.b+.26*b.b;
-  float dx=(a.g+b.g*.73)*(.004+.062*d)/aspect;
-  // The photographed shore is at 71% of the source. Lock it to the
-  // launch line and stretch only the submerged crop when tilting down.
-  float flow=smoothstep(.0,.15,d);
-  float sourceY=y<bottom?.71+(y-bottom)/.86:.71+.28*d;
-  vec3 tex=texture2D(panorama,vec2(u+.12*dx*flow,1.-sourceY-.017*flow*w)).rgb;
-  vec3 c=mix(sky,tex,smoothstep(.123,.34,y));
-  if(y>bottom){
-    vec2 mirror=vec2(uv.x+dx,bottom+horizon-.685-abs(.03+.51*d+w*(.15+.36*d)));
-    c+=(sparks(mirror,1.65)+sparks(mirror,3.4)+sparks(mirror,5.1))*max(.0,.58+.72*w)*smoothstep(.0,.15,d);
-    for(int i=0;i<16;i++){
-      if(i>=count)break;
-      vec4 s=centers[i];
-      float f=((uv.x+dx)*aspect-s.x)/(s.w*.61+.048);
-      if(s.z>0.)c+=colors[i].rgb*exp(-f*f-s.z*1.21)*(.12+w*.09)*smoothstep(.0,.12,d);
-    }
-  }
-  return c;
+  vec3 civic=texture2D(panorama,vec2(u,1.-(y-.24)/.86)).rgb;
+  return mix(sky,civic,smoothstep(.205,.292,y));
 }
 vec3 barge(vec3 c,vec2 uv,vec2 pos,float id){
   vec2 p=(uv-pos)*vec2(aspect,1.);
@@ -141,7 +114,7 @@ vec3 air(vec2 uv){
 void main(){
   vec2 uv=uvScreen;
   vec3 c;
-  if(sceneMode!=0)c=otherView(uv);
+  if(sceneMode!=0)c=civicView(uv);
   else if(uv.y<horizon)c=skyline(uv);
   else{
     c=water(uv);

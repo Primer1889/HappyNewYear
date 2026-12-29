@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {particles} from '../src/particles.js';
 import {createLanterns} from '../src/lanterns.js';
-import {shells,rocketPath} from '../src/shells.js';
+import {shells,rocketPath,clamp} from '../src/shells.js';
 import {shape} from './effects.js';
 import {fleet,depth} from './score.js';
 import fragmentShader from './harbour.glsl';
@@ -18,7 +18,7 @@ export async function createView(canvas){
   const target=new T.WebGLRenderTarget(1,1,{depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
   const lights=()=>Array.from({length:16},()=>new T.Vector4());
   const uniforms={
-    sceneMode:{value:0},focus:{value:.74},waterline:{value:.69},
+    sceneMode:{value:0},focus:{value:.74},
     fire:{value:target.texture},panorama:{value:panorama},noiseMap:{value:noiseMap},
     aspect:{value:1},angle:{value:.6},clock:{value:0},smoke:{value:true},
     horizon:{value:.69},count:{value:0},exposure:{value:1},
@@ -40,15 +40,14 @@ export async function createView(canvas){
   resize();
   window.addEventListener('resize',resize);
   const tip={};
-  async function place(i,variant=0){
+  async function place(i){
     const ticket=++request;
-    const info=places[i], texture=await load.loadAsync(info.views?.[variant].image??info.image);
+    const info=places[i], texture=await load.loadAsync(info.image);
     if(ticket!==request){texture.dispose();return false;}
     uniforms.panorama.value.dispose();
     uniforms.panorama.value=texture;
     uniforms.sceneMode.value=info.mode;
     uniforms.focus.value=info.center;
-    uniforms.waterline.value=info.water;
     activePlace=i;
     return true;
   }
@@ -73,9 +72,14 @@ export async function createView(canvas){
     for(const s of active){
       const boat=uniforms.fleet.value[s.boat], t=time-s.burst;
       const info=places[activePlace];
-      s.base=info.mode===0?boat.y-.002:horizon+Math.min(.09,info.water-.689);
+      s.base=info.mode===0?boat.y-.002:horizon+.09;
       s.y=s.ground?s.base:s.height+(horizon-.685)*.67;
-      s.lean=(s.x-boat.x)*aspect*(info.mode===0?1:.32);
+      // Keep the launch flash on deck in the harbour, even for a wide fan.
+      const deckOffset=.012*Math.min(1.3,1/aspect);
+      const origin=s.salvo && info.mode===0
+        ?boat.x+clamp((s.launchX-boat.x)*.16,-deckOffset,deckOffset)
+        :s.launchX??boat.x;
+      s.lean=(s.x-origin)*aspect*(s.salvo || info.mode===0?1:.32);
       if(t>=0){
         shape(s,aspect,factor);
         flash+=Math.exp(-t*2.32);

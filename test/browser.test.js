@@ -111,7 +111,7 @@ test(`offline ${name} show, controls, motion and sound`, {timeout:240000}, async
     const locationIs=title=>page.waitForFunction(t=>document.querySelector('#location').textContent===t,title);
     if(name==='desktop'){
       await page.click('#prevPlace');
-      await locationIs('深圳湾');
+      await locationIs('深圳市民中心');
       await page.click('#nextPlace');
       await locationIs('维多利亚港');
       await page.keyboard.press('ArrowRight');
@@ -134,8 +134,8 @@ test(`offline ${name} show, controls, motion and sound`, {timeout:240000}, async
     await page.click('#spot');
     await page.screenshot({path:'test-results/'+name+'-places.jpg',scale:'css'});
     const locations=await page.locator('#places button').all();
-    assert.deepEqual(await page.locator('#places button').allTextContents(),['维多利亚港','深圳市民中心','深圳湾']);
-    assert.equal(await page.locator('#bayViews button').count(),3);
+    assert.deepEqual(await page.locator('#gallery .tile').allTextContents(),['维多利亚港','深圳市民中心']);
+    assert.equal(await page.locator('#bayViews').count(),0);
     const thumbnails=await page.locator('.scene-grid button').evaluateAll(items=>items.map(el=>el.getBoundingClientRect().toJSON()));
     for(const a of thumbnails){
       for(const b of thumbnails)if(a!==b)assert.ok(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom);
@@ -155,23 +155,14 @@ test(`offline ${name} show, controls, motion and sound`, {timeout:240000}, async
     await lanterns.click();
     assert.equal(await lanterns.getAttribute('aria-checked'),'true');
     await page.waitForTimeout(1050);
-    for(const button of await page.locator('#bayViews button').all()){
-      await page.click('#spot');
-      const title=await button.textContent();
-      await button.click();
-      await locationIs('深圳湾');
-      await page.waitForFunction(t=>document.querySelector('#sceneHint').textContent===t,title);
-      assert.equal(await button.getAttribute('aria-pressed'),'true');
-      assert.equal(await lanterns.getAttribute('aria-checked'),'true');
-      await page.screenshot({path:'test-results/'+name+'-bay-'+title+'.jpg',quality:95,scale:'css'});
-    }
-    await page.keyboard.press('l');
-    assert.equal(await lanterns.getAttribute('aria-checked'),'false');
     await page.keyboard.press('ArrowRight');
     await locationIs('维多利亚港');
+    assert.equal(await lanterns.getAttribute('aria-checked'),'true');
+    await page.screenshot({path:'test-results/'+name+'-lanterns.jpg',quality:95,scale:'css'});
     await page.keyboard.press('ArrowLeft');
-    await locationIs('深圳湾');
-    assert.equal(await page.textContent('#sceneHint'),'银紫天际');
+    await locationIs('深圳市民中心');
+    await page.keyboard.press('l');
+    assert.equal(await lanterns.getAttribute('aria-checked'),'false');
     await page.click('#full');
     await page.waitForSelector('#full[aria-label="退出全屏"]');
     await page.click('#full');

@@ -7,8 +7,7 @@ import {thumbnail} from '../harbour/effects.js';
 import {createShow,makeShot,names} from '../harbour/score.js';
 
 import {families,group,featuredStart} from './collection.js';
-import {places,bay} from './places.js';
-import placeTiles from '../assets/places/previews.webp';
+import {places} from './places.js';
 const $=id=>document.getElementById(id);
 function icon(id,svg,title){
   $(id).replaceChildren(createElement(svg));$(id).title=title;
@@ -22,7 +21,7 @@ async function start(){
   let muted=null,time=0,last;
   let selected=0,full=false,hide,menu=null,hidden=false;
   const vertical=()=>innerWidth/innerHeight<.92;
-  let place=0,requestedPlace=0,variant=0,requestedVariant=0,held=null,nextManual=0;
+  let place=0,requestedPlace=0,held=null,nextManual=0;
   const tempo=()=>Number($('tempo').value);
   function sound(value){
     muted=!value;
@@ -92,38 +91,30 @@ async function start(){
     });
     for(const b of $('filters').children)b.setAttribute('aria-pressed',+b.dataset.family===index);
   }
-  const bayIndex=places.indexOf(bay);
-  // Atlas columns: harbour, civic centre, then each bay panorama.
-  const tilePosition=i=>100*i/(places.length+bay.views.length-2)+'% center';
   function revealPlace(){
     $('places').children[place].scrollIntoView({block:'nearest'});
   }
   function showPlace(){
-    const name=places[place].name;
-    const detail=place===bayIndex?bay.views[variant].name:'';
-    const title=detail?name+' · '+detail:name;
-    $('location').textContent=name;
-    $('sceneHint').textContent=detail||'切换场景';
-    $('places').children[bayIndex].style.backgroundPosition=tilePosition(bayIndex+variant);
-    $('sceneThumb').style.backgroundPosition=tilePosition(place+(detail?variant:0));
+    const title=places[place].name;
+    $('location').textContent=title;
+    $('sceneThumb').style.backgroundImage=$('places').children[place].style.backgroundImage;
     $('sceneCount').textContent=String(place+1).padStart(2,'0')+' / '+places.length;
     $('spot').setAttribute('aria-label',title+'，切换场景');
     $('spot').title='切换场景 · '+title;
     $('view').setAttribute('aria-label',title+'烟花表演');
     [...$('places').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===place));
-    [...$('bayViews').children].forEach((b,k)=>b.setAttribute('aria-pressed',place===bayIndex && variant===k));
     if(menu==='gallery')revealPlace();
   }
-  async function changePlace(i,v=variant){
-    if(i===requestedPlace && v===requestedVariant)return;
-    requestedPlace=i;requestedVariant=v;
+  async function changePlace(i){
+    if(i===requestedPlace)return;
+    requestedPlace=i;
     try{
-      if(!await view.place(i,v))return;
-      place=i;variant=v;
+      if(!await view.place(i))return;
+      place=i;
       showPlace();
     }catch{
-      if(i!==requestedPlace || v!==requestedVariant)return;
-      requestedPlace=place;requestedVariant=variant;
+      if(i!==requestedPlace)return;
+      requestedPlace=place;
       warning('场景加载失败，请重新选择。');
       setTimeout(()=>$('warning').hidden=true,2600);
     }
@@ -173,18 +164,15 @@ async function start(){
     if(i===group(featuredStart))$('filters').prepend(b);
     else $('filters').append(b);
   });
-  document.querySelector('header').style.setProperty('--tiles','url("'+placeTiles+'")');
-  function tile(grid,info,column,choose){
+  places.forEach((info,i)=>{
     const b=document.createElement('button'),label=document.createElement('span');
     b.className='tile';
-    b.style.backgroundPosition=tilePosition(column);
+    b.style.backgroundImage='url("'+info.image+'")';
     label.textContent=info.name;
     b.append(label,createElement(Check));
-    b.onclick=()=>{toggle(null);$('spot').focus({preventScroll:true});choose();};
-    $(grid).append(b);
-  }
-  places.forEach((info,i)=>tile('places',info,i,()=>changePlace(i)));
-  bay.views.forEach((info,i)=>tile('bayViews',info,bayIndex+i,()=>changePlace(bayIndex,i)));
+    b.onclick=()=>{toggle(null);$('spot').focus({preventScroll:true});changePlace(i);};
+    $('places').append(b);
+  });
   showPlace();
   category(group(featuredStart));select(featuredStart);levels();
   const lanterns=$('lanterns');

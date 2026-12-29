@@ -14,7 +14,7 @@
       <button id="prevPlace"></button>
       <button id="spot" aria-controls="gallery" aria-expanded="false">
         <span id="sceneThumb" class="tile" aria-hidden="true"></span>
-        <span class="scene-label"><small id="sceneHint">切换场景</small><span id="location" aria-live="polite"></span></span>
+        <span class="scene-label"><small>切换场景</small><span id="location" aria-live="polite"></span></span>
       </button>
       <button id="nextPlace"></button>
     </div>
@@ -27,8 +27,6 @@
     <section id="gallery" aria-label="场景预览" hidden>
       <div class="section-title">切换场景 <small id="sceneCount"></small><button class="close" aria-label="关闭场景预览"></button></div>
       <div id="places" class="scene-grid"></div>
-      <div class="variant-label" id="bayLabel">深圳湾 · 海韵园</div>
-      <div id="bayViews" class="scene-grid" role="group" aria-labelledby="bayLabel"></div>
     </section>
     <section id="settings" aria-label="燃放设置" hidden>
       <div class="section-title">燃放设置<button class="close" aria-label="关闭"></button></div>

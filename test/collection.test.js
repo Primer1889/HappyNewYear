@@ -7,28 +7,56 @@ import {group,families,featuredStart} from '../src/collection.js';
 
 test('featured rotation and automatic volleys stay on cadence at every tempo',()=>{
   for(const portrait of [true,false])for(let tempo=0;tempo<=4;tempo++){
-    const show=createShow(), intervals=new Set();
+    const show=createShow(), intervals=new Set(), origins=new Set(), peaks=new Set();
     let last=0,regular=0,special=0;
     for(let tick=0;tick<6000;tick++){
       const now=tick/10;
       const launches=show.update(now,portrait,tempo).filter(s=>
         !s.ground && s.burst===now+s.flight);
       if(!launches.length)continue;
-      if(launches.length===1){
+      const primary=launches.filter(s=>!s.salvo);
+      if(primary.length){
+        assert.equal(primary.length,1);
         regular++;
-        if(launches[0].kind>=featuredStart)special++;
+        if(primary[0].kind>=featuredStart)special++;
         if(regular%5===0)assert.equal(special,regular*2/5);
-        continue;
       }
-      assert.equal(launches.length,portrait?3:5);
-      assert.equal(new Set(launches.map(s=>s.boat)).size,launches.length);
-      assert.ok(launches.find(s=>s.boat===2).kind>=featuredStart);
-      assert.ok(launches[0].burst-launches.at(-1).burst<.09);
+      const volley=launches.filter(s=>s.salvo);
+      if(!volley.length)continue;
+      assert.equal(volley.length,portrait?3:5);
+      assert.ok(volley[0].burst-volley.at(-1).burst<.09);
+      volley.sort((a,b)=>a.x-b.x);
+      assert.ok(volley[Math.floor(volley.length/2)].kind>=featuredStart);
+      for(const [i,s] of volley.entries()){
+        assert.ok(s.x>0 && s.x<1 && s.launchX>0 && s.launchX<1);
+        assert.ok(s.height>=.18 && s.height<=.49);
+        if(i)assert.ok(s.x-volley[i-1].x>.1);
+      }
+      origins.add(volley.map(s=>s.boat).join(','));
+      peaks.add(volley.indexOf(volley.reduce((a,b)=>a.height<b.height?a:b)));
       assert.ok(tick-last>=50 && tick-last<=(last?150:80));
       intervals.add(tick-last);
       last=tick;
     }
     assert.ok(regular>100 && intervals.size>4 && last>=5850);
+    assert.ok(origins.size>=3 && peaks.size>=3);
+  }
+});
+
+test('a volley does not delay a regular launch before, during or after it',t=>{
+  // Fix the first volley at 6.5s and the regular interval at about 0.65s.
+  t.mock.method(Math,'random',()=>.5);
+  const regularAt=(shots,now)=>shots.some(s=>!s.salvo && !s.ground && s.burst===now+s.flight);
+  for(const simultaneous of [false,true]){
+    const show=createShow();
+    show.update(0,false,3);
+    if(!simultaneous)assert.ok(regularAt(show.update(6.3,false,3),6.3));
+    const volley=show.update(6.5,false,3);
+    assert.equal(volley.filter(s=>s.salvo).length,5);
+    assert.equal(regularAt(volley,6.5),simultaneous);
+    const after=show.update(7.2,false,3);
+    assert.ok(regularAt(after,7.2));
+    assert.ok(after.some(s=>s.salvo && s.burst>7.2));
   }
 });
 
@@ -38,7 +66,8 @@ test('continuous launches cover the catalog and retire spent shells over two sim
     for(let tick=0;tick<72000;tick++){
       const now=tick/10;
       const shots=show.update(now,portrait,Math.floor(now/120)%5);
-      assert.ok(shots.length>0 && shots.length<=25);
+      const salvos=shots.filter(s=>s.salvo).length;
+      assert.ok(shots.length>0 && salvos<=(portrait?6:10) && shots.length-salvos<=20);
       for(const s of shots){
         assert.ok(s.burst>now-5.2 && s.burst<=now+s.flight);
         if(now>720)seen.add(s.kind);

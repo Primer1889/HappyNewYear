@@ -1,6 +1,6 @@
 ## 烟花夜场 · 素材与许可
 
-### 深圳湾
+### 深圳湾（旧版素材，不再打包）
 
 海韵园三张夜景出自 T² 的[深圳45周年无人机表演+灯光秀](https://www.xiaohongshu.com/explore/68addbb0000000001d02e2f3)（2025-08-27）。相册第 5、2、3 张分别对应碧海流光、玫红夜幕、银紫天际。旋转为横向，转码为 WebP，界面使用缩略图并在运行时融合夜空、加入水面动态反光。照片及对应缩略图的权利归原作者所有，未确认公开再分发许可，公开发布前请先取得许可或替换照片。
 
@@ -27,7 +27,7 @@
 
 以下摄影作品来自 Wikimedia Commons。各场景分别经过裁剪、缩放、天空融合、明暗及色彩调整，有些还添加了灯光、动态水面与倒影。深圳世界之窗、深圳欢乐港湾、婺源、宏村、阳朔等场景由白天照片艺术化转为夜景。此处为合成演示，不代表实地演出或实拍夜景。
 
-当前网页从下列照片中只使用深圳市民中心。previews.webp 中对应的市民中心与维多利亚港缩略图沿用各自原许可。其他照片以及旧 tiles.webp 仅为早期版本素材，未打包进当前页面。
+当前网页从下列照片中只使用深圳市民中心。市民中心与维多利亚港缩略图沿用各自原许可。其他照片以及旧 tiles.webp 和 previews.webp 仅为早期版本素材，未打包进当前页面。
 
 - [广州塔](https://commons.wikimedia.org/wiki/File:Canton_Tower_at_Night_20230722.jpg) · Tim Wu · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
 - [深圳福田市民中心](https://commons.wikimedia.org/wiki/File:Civic_Center,_Shenzhen_Lianhuashan_Park_(2018.9)_Night_cropped.jpg) · Sparktour · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)
