@@ -4,26 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#070910">
-  <title>人间烟火 · 烟花夜场</title>
+  <title>烟花夜场</title>
   <style>/* STYLE */</style>
 </head>
 <body>
   <canvas id="view" aria-label="烟花表演"></canvas>
   <header>
-    <div class="identity">
-      <h1>人间烟火<span>除夕</span></h1>
-      <button id="spot" aria-controls="places" aria-expanded="false" title="切换场景"><span id="location"></span></button>
+    <div class="identity glass" role="group" aria-label="场景切换">
+      <button id="prevPlace"></button>
+      <button id="spot" aria-controls="gallery" aria-expanded="false">
+        <span id="sceneThumb" class="tile" aria-hidden="true"></span>
+        <span class="scene-label"><small id="sceneHint">切换场景</small><span id="location" aria-live="polite"></span></span>
+      </button>
+      <button id="nextPlace"></button>
     </div>
-    <nav aria-label="观赏设置">
+    <nav class="glass" aria-label="观赏设置">
       <button id="sound"></button>
       <button id="hide"></button>
       <button id="options" aria-expanded="false" aria-controls="settings"></button>
       <button id="full"></button>
     </nav>
-    <section id="places" aria-label="切换场景" hidden></section>
-    <section id="settings" hidden>
+    <section id="gallery" aria-label="场景预览" hidden>
+      <div class="section-title">切换场景 <small id="sceneCount"></small><button class="close" aria-label="关闭场景预览"></button></div>
+      <div id="places" class="scene-grid"></div>
+      <div class="variant-label" id="bayLabel">深圳湾 · 海韵园</div>
+      <div id="bayViews" class="scene-grid" role="group" aria-labelledby="bayLabel"></div>
+    </section>
+    <section id="settings" aria-label="燃放设置" hidden>
       <div class="section-title">燃放设置<button class="close" aria-label="关闭"></button></div>
-      <label>自动燃放<input id="auto" type="checkbox" checked></label>
       <label>燃放频率 <output id="rate"></output><input id="tempo" type="range" min="0" max="4" value="2"></label>
       <label>烟花尺寸 <output id="scaleLabel"></output><input id="size" type="range" min="60" max="140" step="5" value="100"></label>
       <label>烟火亮度 <output id="lightLabel"></output><input id="brightness" type="range" min="50" max="140" step="5" value="100"></label>
@@ -31,15 +39,15 @@
       <label>音量 <output id="volLabel"></output><input id="volume" type="range" min="0" max="100" value="58"></label>
       <label>画质<select id="quality"><option value="auto">自适应</option><option value="high">高清</option><option value="low">流畅</option></select></label>
       <label>烟雾<input id="smoke" type="checkbox" checked></label>
-      <label>循环播放<input id="repeat" type="checkbox" checked></label>
     </section>
   </header>
   <footer>
-    <div id="controls">
-      <button id="play"></button>
-      <button id="next"></button>
-      <time id="time">00:00 / 12:00</time>
-      <button id="choose" aria-label="选择烟花" aria-controls="picker" aria-expanded="false"><span id="icon"></span><span id="kind"></span></button>
+    <div id="controls" class="glass">
+      <button id="choose" aria-label="选择烟花" aria-controls="picker" aria-expanded="false">
+        <span id="icon"></span>
+        <span class="scene-label"><small>烟花图鉴</small><span id="kind"></span></span>
+      </button>
+      <button id="lanterns" role="switch" aria-checked="false" title="放飞孔明灯 (L)">孔明灯</button>
       <button id="finale">齐放</button>
     </div>
     <section id="picker" aria-label="烟花种类" hidden>

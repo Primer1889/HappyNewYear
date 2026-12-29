@@ -1,12 +1,11 @@
 // The original 14 shells retain their show cues. Every additional entry
 // specifies a spatial formation, ignition sequence or secondary motion.
 import {clamp,random} from './shells.js';
-export const families=['经典','花球','流苏','天环','星图','花瓣','飞旋','二响','庭院','喷泉'];
+export const families=['经典','花球','流苏','天环','花瓣','飞旋','二响','庭院','喷泉','特选'];
 const titles=[
   '牡丹双芯 彩珠三层 菊冠 千轮菊 半红半绿 水母 海胆 光芒十字 孔雀眼 宝石切面 星河球 雨打芭蕉',
   '龙爪柳 垂丝柳 八方瀑布 金椰树 羽毛扇 蛛网 珍珠雨 细雪 扇尾鱼 黄金麦穗 棕榈大道 流星雨',
   '满月 土星 三环相扣 双子星 日食 星轨 莲花环 戒指 旋转轮盘 五线谱 彩虹桥 波纹',
-  '五角星 六芒星 方胜 笑脸 蝴蝶结 蝴蝶 四叶草 兔耳 爱心穿箭 皇冠 月牙 流星与星',
   '三瓣兰 四瓣海棠 梅花 雪绒花 七瓣堇 八瓣菊 太阳花 双层荷花 风铃草 蒲公英 荷塘并蒂 花开富贵',
   '双螺旋 涡轮 星云 蛇行 水袖 海浪 飞鸟 鱼群 纸风车 双龙戏珠 螺旋塔 卫星',
   '十字裂变 破壳花 追星 双层雷 鱼尾裂菊 星团 二段锦 连环套 繁星闪裂 天女散花 银河瀑布 金枝玉叶',
@@ -14,9 +13,11 @@ const titles=[
   '火山喷泉 松树喷花 拉丝喷泉 孔雀开屏 左右摇摆 双向交叉 迎宾拱门 竹林 喷泉三叠 冰柱群 麦浪 满堂彩'
 ];
 export const more=titles.flatMap(t=>t.split(' '));
+export const featuredStart=14+more.length;
+export const featured=['金冠繁花','银柳花海','绯芯银彗','金丝白闪'];
 export const group=k=>k<14?0:1+Math.floor((k-14)/12);
-export const ground=k=>group(k)>=8;
-export const baseKind=k=>[0,1,0,2,1,3,5,4,0,0][group(k)];
+export const ground=k=>group(k)===7 || group(k)===8;
+export const baseKind=k=>k>=featuredStart?[0,4,1,0][k-featuredStart]:[0,1,0,2,3,5,4,0,0][group(k)];
 const hues=[[1,.52,.1],[1,.12,.19],[.12,1,.77],[.46,.44,1],[1,.31,.65],[1,.81,.44],[.44,.78,1],[1,.94,.82],[.82,.24,1],[.3,1,.32]];
 const tau=2*Math.PI,{sin,cos,floor,abs,pow,sqrt}=Math;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -30,7 +31,7 @@ function form(kind,i,n){
   const z=1-2*u,r=sqrt(1-z*z),rand=Math.random(),side=i%2?1:-1;
   let x=r*cos(theta),y=r*sin(theta),delay=0,life=1.68,trail=.53,fall=.046;
   let second=null,spin=0,swirl=0,pulse=false,jet=false,glitter=false;
-  let hue=(id+g)%10,sub=(id+g+3)%10;
+  let hue=(id+g+(g>=4?1:0))%10;
   const ray=(d,l=1)=>{x=l*cos(d);y=l*sin(d);};
   const band=(b)=>{x*=b;y*=b;};
   const ring=(d,l=1,s=1)=>{x=l*cos(d);y=l*s*sin(d);};
@@ -82,22 +83,6 @@ function form(kind,i,n){
       case 11:ring(theta,[.28,.62,.98][i%3]);delay=.29*(i%3);hue=6;break;
     }
   }else if(g===4){
-    fall=.008;trail=.105;
-    switch(id){
-      case 0:[x,y]=polygon(5,u,.41);break;
-      case 1:[x,y]=polygon(3,u,.5);y*=side;break;
-      case 2:[x,y]=polygon(4,u,Math.SQRT1_2);if(i%2){[x,y]=[x*.78-y*.78,x*.78+y*.78];}break;
-      case 3:if(i%5<3)ring(a);else if(i%5===3){x=cos(Math.PI*u)*.58;y=.19+sin(Math.PI*u)*.37;}else{ring(theta,.078);x+=side*.35;y-=.29;}break;
-      case 4:x=sin(a);y=sin(a*2)*.53;break;
-      case 5:ray(a,(.15+abs(cos(a)))*(.65+.25*sin(3*a)));y*=1.57;hue=i%2?4:8;break;
-      case 6:ray(a,abs(cos(2*a)));break;
-      case 7:if(i%2){ring(a,.58);y+=.29;}else{ring(a,.164,2.52);x+=i%4?.27:-.27;y-=.59;}break;
-      case 8:if(i%3){x=.82*pow(abs(sin(a)),3)*Math.sign(sin(a));y=(-13*cos(a)+5*cos(2*a)+2*cos(3*a)+cos(4*a))/20;hue=1;}else{x=z;y=-.55*z;hue=7;}break;
-      case 9:x=z;y=i%4===0?.42:-.62+abs(sin(3*Math.PI*u))*.64;break;
-      case 10:ring(a);if(x>0)x=x*.44-.16*(1-y*y);break;
-      case 11:if(i%2){[x,y]=polygon(5,u,.4);x=x*.47+.43;y=y*.47-.31;}else{x=-u;y=u*u*.76-.25+i%6*.057;}break;
-    }
-  }else if(g===5){
     const count=[3,4,5,6,7,8,14,8,5,17,6,10][id];
     const l=.21+.78*pow(abs(cos(a*count/2)),.72);
     ray(a-Math.PI/2,l);trail=.32;fall=.021;
@@ -109,7 +94,7 @@ function form(kind,i,n){
     if(id===9){second=[cos(a)*.55,-abs(sin(a))*.52,.8];trail=.08;glitter=true;}
     if(id===10){band(.48);x+=side*.5;hue=side===1?1:4;}
     if(id===11){if(i%2){ray(a,.6);delay=.38;hue=0;}spin=side*.77;glitter=true;}
-  }else if(g===6){
+  }else if(g===5){
     trail=.46;life=2.08;
     switch(id){
       case 0:ray(a*1.5,u*side);spin=2.5;break;
@@ -125,7 +110,7 @@ function form(kind,i,n){
       case 10:x=cos(7*a)*u;y=z*.81;delay=u*.59;swirl=.1;break;
       case 11:if(i%3){band(.33);hue=5;}else{ray(a,.9);delay=u*1.28;spin=2.8;}break;
     }
-  }else if(g===7){
+  }else if(g===6){
     const branches=[5,12,2,6,8,9,3,4,13,7,11,6][id];
     const center=floor(u*branches)*tau/branches, outer=a*branches;
     const split=[.6,.8,.55,.44,.76,.58,.96,.65,.47,.64,.76,.7][id];
@@ -150,7 +135,7 @@ function form(kind,i,n){
     jet=true;glitter=true;trail=.45;life=1.26;delay=1.33*u;fall=.271;
     const j=rand*.35+.64;
     x=random(-.23,.23);y=-j;
-    if(g===8)switch(id){
+    if(g===7)switch(id){
       case 0:ray(theta,rand*.19);x+=cos(a)*.38;y-=.54+sin(a)*.33;life=.61;fall=.09;break;
       case 1:ray(a*2,.41);y-=.49;spin=1.1;fall=.07;break;
       case 2:ring(a*2,.31);x+=side*.49;y-=.39;fall=.11;break;
@@ -179,7 +164,7 @@ function form(kind,i,n){
       case 11:ray(-Math.PI*rand,.42+.78*rand);hue=i%10;break;
     }
   }
-  return {x,y,second,spin,swirl,pulse,glitter,delay,life,trail,fall,jet,hue,sub};
+  return {x,y,second,spin,swirl,pulse,glitter,delay,life,trail,fall,jet,hue};
 }
 
 export function pattern(s,aspect,density){

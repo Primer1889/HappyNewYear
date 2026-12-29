@@ -66,22 +66,22 @@ function batch(scene, resolution, isLine, capacity) {
 
 // Cache positions and imperfect ignition along each fuse. The head is interpolated
 // at draw time so its velocity is independent of the refresh rate.
-export function prepare(s,scale,density){
-  const pts=stars(s.type,s.size*scale,density);
+export function samplePath(st,x=0,y=0){
   const p={};
-  for(const st of pts){
-    st.count=Math.ceil(st.life*42);
-    st.dt=st.life/st.count;
-    const path=st.path=new Float32Array((st.count+1)*6);
-    for(let i=0;i<=st.count;i++){
-      trajectory(st,i*st.dt,p);
-      const k=i*6;
-      path[k]=p.x; path[k+1]=p.y;
-      path[k+2]=random(.19,1.17);path[k+3]=random(-1,1);
-      path[k+4]=random(-1,1);path[k+5]=random(.45,1.46);
-    }
+  st.count=Math.ceil(st.life*42);
+  st.dt=st.life/st.count;
+  const path=st.path=new Float32Array((st.count+1)*6);
+  for(let i=0;i<=st.count;i++){
+    trajectory(st,i*st.dt,p);
+    const k=i*6;
+    path[k]=p.x+x; path[k+1]=p.y+y;
+    path[k+2]=random(.19,1.17);path[k+3]=random(-1,1);
+    path[k+4]=random(-1,1);path[k+5]=random(.45,1.46);
   }
-  s.stars=pts;
+}
+export function prepare(s,scale,density){
+  s.stars=stars(s.type,s.size*scale,density);
+  for(const st of s.stars)samplePath(st);
 }
 
 export function particles(resolution) {

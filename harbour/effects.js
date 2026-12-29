@@ -1,9 +1,11 @@
 import {random, stars, trajectory, shells} from '../src/shells.js';
-import {pattern} from '../src/collection.js';
+import {pattern,featuredStart} from '../src/collection.js';
+import {featuredBloom} from '../src/featured.js';
 
 // Special effects share the project's ribbon renderer and its packed path format.
 export function shape(s,aspect,density){
   if(s.kind<6 || s.stars)return;
+  if(s.kind>=featuredStart)return featuredBloom(s,aspect,density);
   if(s.kind>=14)return pattern(s,aspect,density);
   const r=s.size*Math.min(1,aspect*1.28);
   const amount=[150,116,145,148,131,84,180,166][s.kind-6];
@@ -91,7 +93,8 @@ export function thumbnail(s){
   ctx.globalCompositeOperation='lighter';
   shape(s,1,1);
   for(const [index,st] of s.stars.entries()){
-    const age=s.ground?.24+.67*((index*37)%101)/100:s.kind===37?.78:1.03;
+    const age=s.kind>=featuredStart?Math.max(0,1.21-st.delay):
+      s.ground?.24+.67*((index*37)%101)/100:s.kind===37?.78:1.03;
     const k=Math.floor(Math.min(st.count,age/st.dt))*6;
     const path=st.path, scale=(s.ground?93:s.kind===37?56:74)/s.size;
     const rgb=st.color.map(v=>Math.round(v*255)).join(',');

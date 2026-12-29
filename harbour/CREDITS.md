@@ -1,6 +1,6 @@
 # 維港煙花 · 跨年
 
-本场景已并入[人间烟火](../index.html)。完整的素材说明见 [CREDITS.md](../CREDITS.md)。
+本场景已并入[烟花夜场](../index.html)。完整的素材说明见 [CREDITS.md](../CREDITS.md)。
 
 维港夜景：IQRemix，Symphony of lights - Central and Victoria Harbour at night, view from Tsim Sha Tsui, Hong Kong, China - 香港，中国，2015 年 9 月 29 日。
 原图 https://commons.wikimedia.org/wiki/File:Symphony_of_lights_-_Central_and_Victoria_Harbour_at_night,_view_from_Tsim_Sha_Tsui,_Hong_Kong,_China_-_香港，中国_(21864296732).jpg

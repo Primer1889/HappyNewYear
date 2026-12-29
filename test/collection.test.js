@@ -1,21 +1,42 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {shape} from '../harbour/effects.js';
-import {makeShot, names, duration, score} from '../harbour/score.js';
+import {makeShot, names, createShow} from '../harbour/score.js';
 import {prepare} from '../src/particles.js';
 import {group,families} from '../src/collection.js';
 
-test('both full shows contain every shell in burst order',()=>{
-  assert.equal(duration,720);
+test('continuous launches cover the catalog and retire spent shells over two simulated hours',()=>{
   for(const portrait of [true,false]){
-    const shots=score(portrait);
-    assert.deepEqual(new Set(shots.map(s=>s.kind)),new Set(names.keys()));
-    assert.ok(shots.every((s,i)=>s.burst<duration && (!i || s.burst>=shots[i-1].burst)));
+    const show=createShow(), seen=new Set();
+    for(let tick=0;tick<72000;tick++){
+      const now=tick/10;
+      const shots=show.update(now,portrait,Math.floor(now/120)%5);
+      assert.ok(shots.length>0 && shots.length<=25);
+      for(const s of shots){
+        assert.ok(s.burst>now-5.2 && s.burst-s.flight<=now);
+        if(now>720)seen.add(s.kind);
+      }
+    }
+    assert.deepEqual(seen,new Set(names.keys()));
   }
 });
 
+test('a manual shell survives a change of orientation and no expired shots replay after a gap',()=>{
+  const show=createShow();
+  show.update(0,false,2);
+  show.manual(1,.46,.32,2,.19);
+  const shot=show.update(1.1,false,2).find(s=>s.x===.46 && s.kind===2);
+  assert.ok(shot);
+  assert.ok(show.update(1.2,true,2).includes(shot));
+  const later=show.update(36000,true,2);
+  assert.ok(later.length<=3 && later.every(s=>s.burst>=36000));
+});
+
 test('all named shells have distinct finite motion without relying on color',t=>{
-  assert.equal(names.length,122);
+  assert.equal(names.length,114);
+  assert.ok(!families.includes('星图'));
+  for(const old of '五角星 六芒星 方胜 笑脸 蝴蝶结 蝴蝶 四叶草 兔耳 爱心穿箭 皇冠 月牙 流星与星'.split(' '))assert.ok(!names.includes(old));
+  assert.deepEqual(names.slice(-4),['金冠繁花','银柳花海','绯芯银彗','金丝白闪']);
   assert.equal(new Set(names).size,names.length);
   assert.equal(new Set(names.map((_,i)=>group(i))).size,families.length);
   const seen=new Map();
@@ -27,7 +48,7 @@ test('all named shells have distinct finite motion without relying on color',t=>
   for(const [kind,name] of names.entries()){
     seed=9876;
     const shot=makeShot(.5,.3,kind,.2,0,2);
-    assert.equal(shot.ground,kind>=98);
+    assert.equal(shot.ground,kind>=86 && kind<110);
     assert.ok(shot.ground?shot.flight===0:shot.flight>0);
     shape(shot,1,1);
     if(kind<6)prepare(shot,1,1);

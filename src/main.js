@@ -1,88 +1,51 @@
-import {createElement,MapPin,EyeOff,X,ChevronDown,Play,Pause,Volume2,VolumeX,SlidersHorizontal,Maximize,Minimize,SkipForward,ChevronUp,Sparkles} from 'lucide';
+import {createElement,Check,ChevronLeft,ChevronRight,EyeOff,X,ChevronDown,Volume2,VolumeX,SlidersHorizontal,Maximize,Minimize,ChevronUp,Sparkles,Flame} from 'lucide';
 import {soundtrack} from './audio.js';
 import {portrait} from './thumb.js';
 import {shells,clamp} from './shells.js';
 import {createView} from '../harbour/view.js';
 import {thumbnail} from '../harbour/effects.js';
-import {score,makeShot,names,duration,fleet} from '../harbour/score.js';
+import {createShow,makeShot,names,fleet} from '../harbour/score.js';
 
-import {families,group} from './collection.js';
-import {places} from './places.js';
-import placeTiles from '../assets/places/tiles.webp';
+import {families,group,featuredStart} from './collection.js';
+import {places,bay} from './places.js';
+import placeTiles from '../assets/places/previews.webp';
 const $=id=>document.getElementById(id);
 function icon(id,svg,title){
   $(id).replaceChildren(createElement(svg));$(id).title=title;
   $(id).setAttribute('aria-label',title);
 }
 function warning(text){$('warning').textContent=text;$('warning').hidden=false;}
-const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(v=>String(v).padStart(2,'0')).join(':');
 async function start(){
   const view=await createView($('view'));
   const audio=soundtrack(()=>warning('声音未能加载，请重新打开网页。'));
-  let muted=null,running=true, time=0,last,manual=[],active=[],cursor=0;
+  const show=createShow();
+  let muted=null,time=0,last;
   let selected=0,full=false,hide,menu=null,lock=0,hidden=false;
-  let vertical=innerWidth/innerHeight<.92, events=score(vertical);
-  let place=0,held=null,nextManual=0,nextExtra=0,dirty=true;
-  const auto=()=>$('auto').checked;
+  const vertical=()=>innerWidth/innerHeight<.92;
+  let place=0,requestedPlace=0,variant=0,requestedVariant=0,held=null,nextManual=0;
   const tempo=()=>Number($('tempo').value);
   function sound(value){
     muted=!value;
     if(value && +$('volume').value===0)$('volume').value=58;
     levels();
-    audio.enabled=value && running;
+    audio.enabled=value;
     icon('sound',value?Volume2:VolumeX,value?'静音':'开启声音');
   }
   function listen(){if(muted===null)sound(true);}
-  function playback(value){
-    running=value;
-    icon('play',value?Pause:Play,value?'暂停':'播放');
-    if(muted===false)audio.enabled=value;
-    last=undefined;
-    dirty=true;
-  }
   function levels(){
     for(const [id,output] of [['pitch','tiltLabel'],['volume','volLabel'],['size','scaleLabel'],['brightness','lightLabel']])
       $(output).textContent=$(id).value+'%';
     audio.volume=+$('volume').value/100;
     $('rate').textContent=['舒缓','稍慢','适中','密集','盛放'][tempo()];
-    $('tempo').disabled=!auto();
-    dirty=true;
-  }
-  function sync(){
-    $('time').textContent=clock(time)+' / 12:00';
-    $('finale').disabled=time<lock;
-  }
-  function randomize(){
-    events=score(vertical);
-    active=[];manual=[];lock=nextManual=0;nextExtra=time+.32;
-    cursor=events.findIndex(e=>e.burst>time-5.2);
-    if(cursor<0)cursor=events.length;
-    dirty=true;sync();
-  }
-  function seek(to){
-    if(audio.enabled){audio.enabled=false;audio.enabled=true;}
-    if(to===0 && time>=duration-3)events=score(vertical);
-    time=clamp(to,0,duration);last=undefined;manual=[];active=[];lock=nextManual=0;nextExtra=time+.32;
-    cursor=events.findIndex(e=>e.burst>time-5.2);
-    if(cursor<0)cursor=events.length;
-    dirty=true;sync();
   }
   function add(x,y,type=selected,delay=0,size=.2){
-    const boat=fleet.reduce((best,u,i)=>Math.abs(u-x)<Math.abs(fleet[best]-x)?i:best,0);
-    const s=makeShot(clamp(x,.07,.93),clamp(y,.137,.492),type,size,0,boat);
-    s.burst=time+s.flight+delay;
-    if(manual.length<22)manual.push(s);
-  }
-  function resume(){
-    listen();
-    if(time>=duration-3)seek(0);
-    if(!running)playback(true);
+    show.manual(time,x,y,type,size,delay);
   }
   function finale(){
-    resume();
+    listen();
     if(lock>time)return;
     lock=time+3.1;
-    for(const b of (vertical?[1,2,3]:[0,1,2,3,4])){
+    for(const b of (vertical()?[1,2,3]:[0,1,2,3,4])){
       const d=Math.abs(2-b);
       add(fleet[b],.249+.09*d,Math.floor(Math.random()*names.length),Math.random()*.5,.18+Math.random()*.1);
     }
@@ -91,7 +54,7 @@ async function start(){
   function wake(){
     if(hidden)return;
     document.body.classList.remove('quiet');clearTimeout(hide);
-    if(full && !menu && running)hide=setTimeout(()=>document.body.classList.add('quiet'),3200);
+    if(full && !menu)hide=setTimeout(()=>document.body.classList.add('quiet'),3200);
   }
   function conceal(on){
     hidden=on;clearTimeout(hide);held=null;toggle(null);
@@ -107,6 +70,7 @@ async function start(){
       $(panel).hidden=panel!==menu;
       el.setAttribute('aria-expanded',menu===panel);
     }
+    if(menu==='gallery')revealPlace();
     wake();
   }
   function screen(on){
@@ -133,40 +97,103 @@ async function start(){
       const button=document.createElement('button');
       button.dataset.kind=i;button.append(image(i),name);
       button.setAttribute('aria-pressed',selected===i);
-      button.onclick=()=>{select(i);toggle(null);resume();add(.5,.287,i,0,.224);};
+      button.onclick=()=>{select(i);toggle(null);listen();add(.5,.287,i,0,.224);};
       $('types').append(button);
     });
-    [...$('filters').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===index));
+    for(const b of $('filters').children)b.setAttribute('aria-pressed',+b.dataset.family===index);
   }
-  async function changePlace(i){
-    if(!await view.place(i))return;
-    place=i;
-    $('location').textContent=places[i].name;
-    $('view').setAttribute('aria-label',places[i].name+'烟花表演');
-    [...$('places').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
-    dirty=true;
+  const bayIndex=places.indexOf(bay);
+  // Atlas columns: harbour, civic centre, then each bay panorama.
+  const tilePosition=i=>100*i/(places.length+bay.views.length-2)+'% center';
+  function revealPlace(){
+    $('places').children[place].scrollIntoView({block:'nearest'});
   }
-  icon('options',SlidersHorizontal,'燃放设置');icon('next',SkipForward,'随机换一组烟花');
-  icon('sound',VolumeX,'开启声音');icon('hide',EyeOff,'隐藏界面');playback(true);screen(false);
+  function showPlace(){
+    const name=places[place].name;
+    const detail=place===bayIndex?bay.views[variant].name:'';
+    const title=detail?name+' · '+detail:name;
+    $('location').textContent=name;
+    $('sceneHint').textContent=detail||'切换场景';
+    $('places').children[bayIndex].style.backgroundPosition=tilePosition(bayIndex+variant);
+    $('sceneThumb').style.backgroundPosition=tilePosition(place+(detail?variant:0));
+    $('sceneCount').textContent=String(place+1).padStart(2,'0')+' / '+places.length;
+    $('spot').setAttribute('aria-label',title+'，切换场景');
+    $('spot').title='切换场景 · '+title;
+    $('view').setAttribute('aria-label',title+'烟花表演');
+    [...$('places').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===place));
+    [...$('bayViews').children].forEach((b,k)=>b.setAttribute('aria-pressed',place===bayIndex && variant===k));
+    if(menu==='gallery')revealPlace();
+  }
+  async function changePlace(i,v=variant){
+    if(i===requestedPlace && v===requestedVariant)return;
+    requestedPlace=i;requestedVariant=v;
+    try{
+      if(!await view.place(i,v))return;
+      place=i;variant=v;
+      showPlace();
+    }catch{
+      if(i!==requestedPlace || v!==requestedVariant)return;
+      requestedPlace=place;requestedVariant=variant;
+      warning('场景加载失败，请重新选择。');
+      setTimeout(()=>$('warning').hidden=true,2600);
+    }
+  }
+  function stepPlace(direction){
+    changePlace((requestedPlace+direction+places.length)%places.length);
+  }
+  // Only the scene switcher handles swipes; drags on the sky still fire shells.
+  const switcher=document.querySelector('.identity');
+  let startTouch=null;
+  switcher.addEventListener('touchstart',e=>{
+    startTouch=e.touches.length===1?e.touches[0]:null;
+  },{passive:true});
+  switcher.addEventListener('touchend',e=>{
+    if(!startTouch)return;
+    const end=e.changedTouches[0], dx=end.clientX-startTouch.clientX, dy=end.clientY-startTouch.clientY;
+    startTouch=null;
+    if(Math.abs(dx)>34 && Math.abs(dx)>Math.abs(dy)){
+      if(e.cancelable)e.preventDefault();
+      stepPlace(dx<0?1:-1);
+    }
+  },{passive:false});
+  icon('prevPlace',ChevronLeft,'上一个场景');
+  icon('nextPlace',ChevronRight,'下一个场景');
+  $('prevPlace').onclick=()=>stepPlace(-1);
+  $('nextPlace').onclick=()=>stepPlace(1);
+  icon('options',SlidersHorizontal,'燃放设置');
+  icon('sound',VolumeX,'开启声音');icon('hide',EyeOff,'隐藏界面');screen(false);
   $('choose').append(createElement(ChevronUp));
-  $('finale').prepend(createElement(Sparkles));$('spot').prepend(createElement(MapPin));$('spot').append(createElement(ChevronDown));
-  $('location').textContent=places[place].name;
+  $('finale').prepend(createElement(Sparkles));$('spot').append(createElement(ChevronDown));
   for(const close of document.querySelectorAll('.close')){close.append(createElement(X));close.onclick=()=>toggle(null);}
   $('total').textContent=names.length+' 种';
   families.forEach((name,i)=>{
-    const b=document.createElement('button');b.textContent=name;b.onclick=()=>category(i);$('filters').append(b);
+    const b=document.createElement('button');
+    b.dataset.family=i;b.textContent=name;b.onclick=()=>category(i);
+    if(i===group(featuredStart))$('filters').prepend(b);
+    else $('filters').append(b);
   });
-  $('places').style.setProperty('--tiles','url("'+placeTiles+'")');
-  places.forEach((info,i)=>{
-    const b=document.createElement('button'),img=document.createElement('span');
-    img.style.backgroundPosition=(i%3*50)+'% '+(Math.floor(i/3)*20)+'%';
-    b.append(img,info.name);b.setAttribute('aria-pressed',i===place);
-    b.onclick=()=>{toggle(null);changePlace(i).catch(()=>warning('场景加载失败'));};
-    $('places').append(b);
-  });
-  category(0);select(0);levels();
-  $('next').onclick=()=>{randomize();resume();};
-  $('play').onclick=()=>{if(!running)listen();if(time>=duration)seek(0);playback(!running);wake();};
+  document.querySelector('header').style.setProperty('--tiles','url("'+placeTiles+'")');
+  function tile(grid,info,column,choose){
+    const b=document.createElement('button'),label=document.createElement('span');
+    b.className='tile';
+    b.style.backgroundPosition=tilePosition(column);
+    label.textContent=info.name;
+    b.append(label,createElement(Check));
+    b.onclick=()=>{toggle(null);$('spot').focus({preventScroll:true});choose();};
+    $(grid).append(b);
+  }
+  places.forEach((info,i)=>tile('places',info,i,()=>changePlace(i)));
+  bay.views.forEach((info,i)=>tile('bayViews',info,bayIndex+i,()=>changePlace(bayIndex,i)));
+  showPlace();
+  category(group(featuredStart));select(featuredStart);levels();
+  const lanterns=$('lanterns');
+  lanterns.prepend(createElement(Flame));
+  lanterns.onclick=()=>{
+    const on=lanterns.getAttribute('aria-checked')!=='true';
+    lanterns.setAttribute('aria-checked',on);
+    lanterns.title=(on?'收起':'放飞')+'孔明灯 (L)';
+    view.lanterns(on);
+  };
   window.onpointerup=window.onpointercancel=window.onblur=()=>{held=null;wake();};
   for(const el of document.querySelectorAll('[aria-controls]'))el.onclick=()=>toggle(el.getAttribute('aria-controls'));
   $('hide').onclick=()=>conceal(true);
@@ -174,16 +201,7 @@ async function start(){
   $('sound').onclick=()=>sound(muted!==false);
   $('settings').oninput=levels;
   $('volume').oninput=()=>sound(+$('volume').value>0);
-  $('quality').onchange=()=>{view.quality($('quality').value);dirty=true;};
-  $('auto').onchange=()=>{
-    if(!auto())active=active.filter(s=>s.burst-s.flight<=time);
-    else{
-      cursor=events.findIndex(s=>s.burst-s.flight>time);
-      if(cursor<0)cursor=events.length;
-      nextExtra=time;
-    }
-    levels();
-  };
+  $('quality').onchange=()=>view.quality($('quality').value);
   $('full').onclick=async()=>{
     if(!document.fullscreenEnabled){screen(!full);return;}
     try{
@@ -199,66 +217,67 @@ async function start(){
   window.addEventListener('pointerdown',e=>{
     if(document.body.classList.contains('quiet')){conceal(false);return;}
     wake();
-    if(menu && !e.target.closest('section,button[aria-controls]')){toggle(null);if(e.target===$('view'))return;}
+    if(menu && !e.target.closest('section,button[aria-controls]') && !(menu==='gallery' && e.target.closest('.identity'))){
+      toggle(null);
+      if(e.target===$('view'))return;
+    }
     if(e.target===$('view') && e.button===0){
-      resume();held={id:e.pointerId,x:e.clientX/innerWidth,y:e.clientY/innerHeight};
+      listen();held={id:e.pointerId,x:e.clientX/innerWidth,y:e.clientY/innerHeight};
       add(held.x,held.y,selected,0,.226);nextManual=time+.43;
     }
   });
   window.addEventListener('keydown',e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;
     if(e.code==='KeyH'){conceal(!hidden);return;}
-    if(e.key==='Escape'){conceal(false);if(!document.fullscreenElement)screen(false);return;}
+    if(e.key==='Escape'){
+      if(menu){
+        const opener=document.querySelector('[aria-expanded="true"]');
+        toggle(null);opener.focus({preventScroll:true});return;
+      }
+      conceal(false);if(!document.fullscreenElement)screen(false);return;
+    }
     wake();
     if(e.target.closest('input,select'))return;
+    if(e.code==='BracketLeft'||e.code==='BracketRight'){
+      stepPlace(e.code==='BracketLeft'?-1:1);return;
+    }
+    if(e.target===$('spot') && e.code==='ArrowDown'){
+      e.preventDefault();
+      if(menu!=='gallery')toggle('gallery');
+      $('places').children[place].focus();return;
+    }
+    if(e.target.closest('.scene-grid') && e.code.startsWith('Arrow')){
+      e.preventDefault();
+      const buttons=[...$('gallery').querySelectorAll('.scene-grid button')];
+      const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-places.length,ArrowDown:places.length};
+      buttons[clamp(buttons.indexOf(e.target)+delta[e.code],0,buttons.length-1)].focus();return;
+    }
+    if(e.code==='KeyL')lanterns.click();
     if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();finale();}
     if(e.code==='KeyF')$('full').click();
     if(e.code==='KeyM')$('sound').click();
     if(/^[1-6]$/.test(e.key)){category(0);$('types').children[+e.key-1].click();}
-    if(e.code==='ArrowRight')seek(time+10);
-    if(e.code==='ArrowLeft')seek(time-10);
+    if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
+      e.preventDefault();stepPlace(e.code==='ArrowLeft'?-1:1);
+    }
   });
   document.onvisibilitychange=()=>{last=undefined;held=null;audio.visibility(document.hidden);};
-  window.addEventListener('resize',()=>{
-    dirty=true;
-    const portrait=innerWidth/innerHeight<.92;
-    if(vertical!==portrait){vertical=portrait;randomize();}
-  });
   function frame(ms){
-    if(!running && !dirty){last=ms;requestAnimationFrame(frame);return;}
-    const dt=last===undefined?0:Math.min((ms-last)/1000,.16);last=ms;
-    if(running){
-      time+=dt;
-      if(time>=duration){
-        if($('repeat').checked)seek(0);
-        else{time=duration;playback(false);wake();}
-      }
-    }
-    active=active.filter(s=>s.burst>time-5.2);
-    if(auto()){
-      const stride=[3,2,1,1,1][tempo()];
-      while(cursor<events.length && events[cursor].burst<=time+2){
-        if(cursor%stride===0)active.push({...events[cursor]});
-        cursor++;
-      }
-      if(tempo()>2 && time>=nextExtra && active.length<20){
-        add(.15+Math.random()*.7,.24+Math.random()*.21,Math.floor(Math.random()*names.length),0,.164);
-        nextExtra=time+(tempo()===3?1.22:.56);
-      }
-    }
+    const dt=last===undefined?0:Math.min((ms-last)/1000,.16);
+    last=ms;time+=dt;
     if(held && time>=nextManual){add(held.x,held.y);nextManual=time+.34;}
-    manual=manual.filter(s=>s.burst>time-5.2);
-    const visible=active.concat(manual).filter(s=>s.burst-time<=s.flight).sort((a,b)=>b.burst-a.burst);
+    const visible=show.update(time,vertical(),tempo());
     for(const s of visible){
       if(!s.scaled){s.size*=+$('size').value/100;s.scaled=true;}
-      if(!audio.ready || !running)continue;
+      if(!audio.ready)continue;
       const t=time-s.burst;
       if(!s.launched && !s.ground){s.launched=true;if(t+s.flight<.17)audio.launch(s);}
       if(!s.exploded && t>=0){s.exploded=true;if(t<.17)audio.burst(s);}
     }
     view.draw(visible,time,+$('pitch').value/100,$('smoke').checked,dt,+$('brightness').value/100);
-    dirty=false;sync();requestAnimationFrame(frame);
+    $('finale').disabled=time<lock;
+    requestAnimationFrame(frame);
   }
-  seek(0);requestAnimationFrame(frame);
+  requestAnimationFrame(frame);
 }
 start().catch(e=>{console.error(e);warning('请使用支持 WebGL 2 的浏览器并开启硬件加速。');});

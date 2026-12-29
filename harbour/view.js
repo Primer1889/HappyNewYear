@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {particles} from '../src/particles.js';
+import {createLanterns} from '../src/lanterns.js';
 import {shells,rocketPath} from '../src/shells.js';
 import {shape} from './effects.js';
 import {fleet,depth} from './score.js';
@@ -26,6 +27,7 @@ export async function createView(canvas){
   const material=new T.ShaderMaterial({uniforms,fragmentShader,depthTest:false,depthWrite:false,
     vertexShader:'varying vec2 uvScreen; void main(){uvScreen=vec2(uv.x,1.-uv.y);gl_Position=vec4(position.xy,0.,1.);}'});
   scene.add(new T.Mesh(new T.PlaneGeometry(2,2),material));
+  const lanterns=createLanterns(scene,uniforms);
   let factor=1,slow=0,fast=0,quality='auto',activePlace=0,request=0;
   function resize(){
     const cap=quality==='high'?6200000:quality==='low'?950000:2680000;
@@ -38,9 +40,9 @@ export async function createView(canvas){
   resize();
   window.addEventListener('resize',resize);
   const tip={};
-  async function place(i){
+  async function place(i,variant=0){
     const ticket=++request;
-    const info=places[i], texture=await load.loadAsync(info.image);
+    const info=places[i], texture=await load.loadAsync(info.views?.[variant].image??info.image);
     if(ticket!==request){texture.dispose();return false;}
     uniforms.panorama.value.dispose();
     uniforms.panorama.value=texture;
@@ -62,6 +64,7 @@ export async function createView(canvas){
     uniforms.horizon.value=horizon;
     uniforms.angle.value=angle;
     uniforms.clock.value=time;
+    lanterns.update(dt);
     uniforms.smoke.value=smoke;
     for(let b=0;b<fleet.length;b++){
       uniforms.fleet.value[b].set(fleet[b],horizon+depth[b]*(.42+angle*.89));
@@ -90,5 +93,5 @@ export async function createView(canvas){
     gl.setRenderTarget(null);
     gl.render(scene,camera);
   }
-  return {draw,place,quality(q){quality=q;factor=q==='low'?.86:1;resize();}};
+  return {draw,place,lanterns:lanterns.set,quality(q){quality=q;factor=q==='low'?.86:1;resize();}};
 }
